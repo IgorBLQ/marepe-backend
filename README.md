@@ -150,6 +150,31 @@ python test_vendedor_features.py
 
 ---
 
+## 🍴 Sobre este fork
+
+Este repositório é um fork pessoal de [`allanjfarias/marepe-backend`](https://github.com/allanjfarias/marepe-backend), o backend desenvolvido em grupo para o projeto MaréPE. O código da API foi escrito pela equipe listada em **Autores**. O desenvolvimento do grupo continua no repositório original, e este fork não é sincronizado automaticamente com ele.
+
+### Minhas contribuições no projeto original
+
+- **Catálogo e categorias do ambulante** ([PR #14](https://github.com/allanjfarias/marepe-backend/pull/14), commit `0daf517`): rotas `GET /vendedor/categorias`, `GET /vendedor/catalogo` e `PUT /vendedor/catalogo`, com a lógica correspondente em `vendedor_service`.
+- **Campos opcionais no perfil** (commit `e47b198`): `foto_url` e `nome_barraca` passaram a aceitar valores nulos no schema de perfil.
+
+Neste fork, essas contribuições estão na branch `dev`.
+
+### Meu papel neste fork
+
+Mantenho este fork para melhorar a **qualidade e a testabilidade** do backend, como trabalho de portfólio em testes de software. As mudanças são feitas em etapas, cada uma em seu próprio pull request:
+
+1. Base de testes automatizados (`pytest`, Supabase simulado) e integração contínua com GitHub Actions.
+2. Correção de bugs guiada por testes (TDD): primeiro o teste que falha, depois a correção.
+3. Ajustes de segurança na configuração da API (CORS, autenticação de rotas, validação de upload).
+4. Atualização e auditoria de dependências.
+5. Documentação de como rodar e testar o projeto.
+
+As mudanças feitas neste fork a partir desta atualização do README são de minha autoria. Nada é enviado ao repositório original sem combinar antes com o grupo.
+
+---
+
 ## 👥 Autores
 
 - [Allan Farias](https://github.com/allanjfarias)
