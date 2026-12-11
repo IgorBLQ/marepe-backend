@@ -142,10 +142,19 @@ A tabela `vendor_locations` está configurada com Supabase Realtime para publica
 
 ### Testes
 
-Execute a suite de testes automatizada:
+Os testes ficam em `tests/` e usam `pytest`. O cliente do Supabase é substituído por um mock, então não é preciso `.env` nem acesso à rede. Instale as dependências de desenvolvimento e rode a suíte:
 
 ```bash
-python test_vendedor_features.py
+pip install -r requirements.txt -e ".[dev]"
+pytest
+```
+
+O GitHub Actions roda a mesma suíte em cada pull request, nos Python 3.10, 3.12 e 3.14.
+
+As mensagens de commit seguem o padrão [Conventional Commits](https://www.conventionalcommits.org/), conferido por `scripts/commit_msg_lint.py`. Para checar cada commit localmente, instale o hook uma vez por clone:
+
+```bash
+pre-commit install
 ```
 
 ---
