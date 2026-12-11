@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "marepe-backend"
+version = "0.1.0"
+description = "FastAPI + Supabase backend for the MarePE app"
+readme = "README.md"
+requires-python = ">=3.10"
+# Direct dependencies only. The exact versions used in deployment are pinned in requirements.txt.
+dependencies = [
+    "fastapi>=0.135",
+    "uvicorn>=0.42",
+    "supabase>=2.28",
+    "python-dotenv>=1.2",
+    "python-multipart>=0.0.26",
+    "email-validator>=2.3",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0", "httpx>=0.28", "pre-commit>=4.0"]
+
+[tool.setuptools.packages.find]
+include = ["app*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = [".", "scripts"]
