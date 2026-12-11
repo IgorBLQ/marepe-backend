@@ -1,0 +1,11 @@
+# Install the hook once per clone:  pre-commit install
+default_install_hook_types: [commit-msg]
+
+repos:
+  - repo: local
+    hooks:
+      - id: commit-msg-lint
+        name: commit message follows the project convention
+        entry: python scripts/commit_msg_lint.py
+        language: python
+        stages: [commit-msg]
