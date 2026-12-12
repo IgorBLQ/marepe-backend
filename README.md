@@ -38,36 +38,30 @@ marepe-backend/
 
 ## ⚙️ Setup do Ambiente
 
-## 🔹Clonar o repositório
+### 🔹 Clonar o repositório
 
 ```bash
 git clone https://github.com/IgorBLQ/marepe-backend.git
 cd marepe-backend
 ```
 
----
+### 🐍 Ambiente Virtual (venv)
 
-## 🐍 Ambiente Virtual (venv)
-
-### 🪟 Windows
+#### 🪟 Windows
 
 ```bash
 python -m venv venv
 venv\Scripts\activate
 ```
 
----
-
-### 🐧 Linux / 🍎 Mac
+#### 🐧 Linux / 🍎 Mac
 
 ```bash
 python3 -m venv venv
 source venv/bin/activate
 ```
 
----
-
-## 📦 Instalar dependências
+### 📦 Instalar dependências
 
 ```bash
 pip install -r requirements.txt
@@ -83,9 +77,7 @@ Para atualizar todos os pacotes para as versões mais recentes, acrescente `--up
 
 O CI confere se o `requirements.txt` está em dia com o `pyproject.toml` e roda o [`pip-audit`](https://github.com/pypa/pip-audit) para procurar vulnerabilidades conhecidas, em cada pull request e toda segunda-feira. O Dependabot abre pull requests semanais com atualizações.
 
----
-
-## 🔐 Variáveis de ambiente
+### 🔐 Variáveis de ambiente
 
 Copie o modelo e preencha com os dados do seu projeto Supabase:
 
@@ -101,9 +93,7 @@ cp .env.example .env
 
 O `.env` está no `.gitignore`. Nunca coloque chaves do Supabase no código nem em scripts versionados: uma chave `service_role` publicada dá acesso total ao banco, ignorando as regras de RLS.
 
----
-
-## ▶️ Iniciando o servidor
+### ▶️ Iniciando o servidor
 
 Para iniciar a API localmente com Uvicorn, execute:
 
@@ -111,9 +101,7 @@ Para iniciar a API localmente com Uvicorn, execute:
 uvicorn app.main:app --reload
 ```
 
----
-
-## 🌐 Acessando a API
+### 🌐 Acessando a API
 
 API: http://127.0.0.1:8000 \
 Docs interativa (Swagger): http://127.0.0.1:8000/docs
