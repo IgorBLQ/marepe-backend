@@ -66,6 +66,16 @@ source venv/bin/activate
 pip install -r requirements.txt
 ```
 
+As dependências diretas ficam em `pyproject.toml`. O `requirements.txt` fixa a versão de todos os pacotes, inclusive os transitivos, e é gerado a partir dele com o [uv](https://docs.astral.sh/uv/). Depois de mudar uma dependência no `pyproject.toml`, gere o arquivo de novo:
+
+```bash
+uv pip compile pyproject.toml --universal --python-version 3.11 -o requirements.txt
+```
+
+Para atualizar todos os pacotes para as versões mais recentes, acrescente `--upgrade` ao comando.
+
+O CI confere se o `requirements.txt` está em dia com o `pyproject.toml` e roda o [`pip-audit`](https://github.com/pypa/pip-audit) para procurar vulnerabilidades conhecidas, em cada pull request e toda segunda-feira. O Dependabot abre pull requests semanais com atualizações.
+
 ---
 
 ## 🔐 Variáveis de ambiente
