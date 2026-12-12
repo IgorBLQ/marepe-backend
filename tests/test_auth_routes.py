@@ -308,7 +308,19 @@ def test_reset_password_failure_returns_400(client, supabase):
 
 
 def test_logout_returns_confirmation(client, supabase):
-    response = client.post("/auth/logout")
+    response = client.post("/auth/logout", headers={"Authorization": "Bearer user-token"})
 
     assert response.status_code == 200
     assert response.json() == {"message": "Sessão encerrada com sucesso."}
+
+
+def test_logout_revokes_the_session_of_the_token(client, supabase):
+    client.post("/auth/logout", headers={"Authorization": "Bearer user-token"})
+
+    supabase.auth.admin.sign_out.assert_called_once_with("user-token")
+
+
+def test_logout_requires_token(client, supabase):
+    response = client.post("/auth/logout")
+
+    assert response.status_code == 401
