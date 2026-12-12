@@ -29,6 +29,8 @@ def update_vendedor_status(user_id, status, supabase_client):
             "last_seen_at": now_utc()
         }
 
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(500, str(e))
 
