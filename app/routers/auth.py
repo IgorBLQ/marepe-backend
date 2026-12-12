@@ -4,7 +4,7 @@ from app.core.security import get_token
 from typing import Optional,Union,Literal
 
 from app.schemas.auth import (
-    AuthError, AuthRequest, DatabaseError, EmailRequest, ForgotPasswordRequest, MessageResponse, ResetPasswordRequest, UploadError, ClienteResponse,AmbulanteResponse,BarraqueiroResponse, VerifyEmailRequest, VerifyRecoveryOtpRequest
+    AuthError, AuthRequest, DatabaseError, EmailRequest, InvalidPhotoError, ForgotPasswordRequest, MessageResponse, ResetPasswordRequest, UploadError, ClienteResponse,AmbulanteResponse,BarraqueiroResponse, VerifyEmailRequest, VerifyRecoveryOtpRequest
 )
 
 from app.services import auth_service
@@ -59,7 +59,7 @@ async def signup(
     try:
         return await auth_service.signup_user(data,supabase_client,foto)
 
-    except AuthError as e:
+    except (AuthError, InvalidPhotoError) as e:
         raise HTTPException(status_code=400, detail=str(e))
 
     except UploadError as e:

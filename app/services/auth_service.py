@@ -1,8 +1,41 @@
 from fastapi import HTTPException
 from supabase_auth.errors import AuthError as SupabaseAuthError
 
-from app.schemas.auth import AuthError, DatabaseError, UploadError, AmbulanteResponse, ClienteResponse, BarraqueiroResponse
+from app.schemas.auth import AuthError, DatabaseError, InvalidPhotoError, UploadError, AmbulanteResponse, ClienteResponse, BarraqueiroResponse
 from app.core.logger import logger
+
+MAX_PHOTO_BYTES = 5 * 1024 * 1024
+
+# Extension saved in storage for each accepted content type.
+PHOTO_EXTENSIONS = {"image/png": "png", "image/jpeg": "jpg", "image/webp": "webp"}
+
+
+def detect_image_type(content: bytes) -> str | None:
+    """Return the content type of a PNG, JPEG or WebP file from its first bytes."""
+    if content.startswith(b"\x89PNG\r\n\x1a\n"):
+        return "image/png"
+    if content.startswith(b"\xff\xd8\xff"):
+        return "image/jpeg"
+    if content[:4] == b"RIFF" and content[8:12] == b"WEBP":
+        return "image/webp"
+    return None
+
+
+async def read_photo(foto) -> tuple[bytes, str]:
+    """Read an uploaded profile photo and return its bytes and content type.
+
+    Only PNG, JPEG and WebP images up to MAX_PHOTO_BYTES are accepted, and
+    the declared content type must match the file's first bytes.
+    """
+    content = bytes(await foto.read(MAX_PHOTO_BYTES + 1))
+    if len(content) > MAX_PHOTO_BYTES:
+        raise InvalidPhotoError("A foto deve ter no máximo 5 MB")
+
+    content_type = detect_image_type(content)
+    if content_type is None or content_type != foto.content_type:
+        raise InvalidPhotoError("A foto deve ser uma imagem PNG, JPEG ou WebP")
+
+    return content, content_type
 
 
 def build_response(role: str, user_id: str, data: dict, foto_url: str | None):
@@ -43,6 +76,8 @@ def build_response(role: str, user_id: str, data: dict, foto_url: str | None):
 
 
 async def signup_user(data: dict,supabase_client, foto=None):
+    photo = await read_photo(foto) if foto else None
+
     try:
         auth_response = supabase_client.auth.sign_up({
             "email": data["email"],
@@ -65,19 +100,16 @@ async def signup_user(data: dict,supabase_client, foto=None):
     user_id = user.id
     foto_url = None
 
-    if foto:
+    if photo:
+        content, content_type = photo
         try:
-            file_ext = foto.filename.split(".")[-1]
-            file_path = f"{user_id}/profile.{file_ext}"
-
-            file_bytes = await foto.read()
-            file_bytes = bytes(file_bytes)
+            file_path = f"{user_id}/profile.{PHOTO_EXTENSIONS[content_type]}"
 
             upload_res = supabase_client.storage.from_("perfil").upload(
                 file_path,
-                file_bytes,
+                content,
                 {
-                    "content-type": foto.content_type,
+                    "content-type": content_type,
                     "upsert": "true"
                 }
             )
