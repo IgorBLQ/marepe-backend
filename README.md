@@ -1,5 +1,9 @@
 # 🚀 Marepe Backend
 
+[![Tests](https://github.com/IgorBLQ/marepe-backend/actions/workflows/tests.yml/badge.svg)](https://github.com/IgorBLQ/marepe-backend/actions/workflows/tests.yml)
+[![Dependencies](https://github.com/IgorBLQ/marepe-backend/actions/workflows/dependencies.yml/badge.svg)](https://github.com/IgorBLQ/marepe-backend/actions/workflows/dependencies.yml)
+[![Commit messages](https://github.com/IgorBLQ/marepe-backend/actions/workflows/commit-lint.yml/badge.svg)](https://github.com/IgorBLQ/marepe-backend/actions/workflows/commit-lint.yml)
+
 API backend do projeto **MaréPE**, desenvolvida com **FastAPI** e integrada ao Supabase.
 
 ---
@@ -155,22 +159,35 @@ curl -X POST http://127.0.0.1:8000/vendedor/location \
 
 A tabela `vendor_locations` está configurada com Supabase Realtime para publicar atualizações em tempo real. Essa configuração fica no projeto Supabase, não neste repositório.
 
-### Testes
+---
 
-Os testes ficam em `tests/` e usam `pytest`. O cliente do Supabase é substituído por um mock, então não é preciso `.env` nem acesso à rede. Instale as dependências de desenvolvimento e rode a suíte:
+## 🧪 Testes e qualidade
 
 ```bash
 pip install -r requirements.txt -e ".[dev]"
 pytest
 ```
 
-O GitHub Actions roda a mesma suíte em cada pull request, nos Python 3.11 a 3.14.
+A suíte fica em `tests/` e não precisa de `.env` nem de acesso à rede: o `conftest.py` usa os *dependency overrides* do FastAPI para entregar a cada rota um `MagicMock` no lugar do cliente do Supabase. Cada teste configura as respostas do mock e confere as chamadas que a API fez (tabela, filtros, dados enviados, caminho do upload).
 
-As mensagens de commit seguem o padrão [Conventional Commits](https://www.conventionalcommits.org/), conferido por `scripts/commit_msg_lint.py`. Para checar cada commit localmente, instale o hook uma vez por clone:
+| Arquivo | O que cobre |
+|---|---|
+| `test_auth_routes.py` | cadastro por perfil, validação da foto, login, confirmação de e-mail, recuperação de senha, logout |
+| `test_vendedor_routes.py` | status, localização (ponto PostGIS e presença) e busca de vendedores próximos |
+| `test_security.py` | rejeição de tokens ausentes ou inválidos e fábrica do cliente Supabase |
+| `test_error_details.py` | erros internos do Supabase não chegam ao cliente e ficam no log |
+| `test_logging.py` | e-mails e dados de usuários fora do log |
+| `test_cors.py` | CORS sem credenciais e origens configuráveis |
+| `test_main.py` | rotas registradas no app |
+| `test_commit_msg_lint.py` | regras do lint de mensagens de commit |
 
-```bash
-pre-commit install
-```
+Os bugs corrigidos neste fork seguiram TDD: no histórico, cada `fix:` vem logo depois de um commit `test: reproduce …` com o teste que falhava.
+
+O GitHub Actions roda, em cada pull request:
+
+- **Tests**: a suíte nos Python 3.11, 3.12, 3.13 e 3.14;
+- **Dependencies**: `pip-audit` no `requirements.txt` e checagem de que ele está em dia com o `pyproject.toml` (também toda segunda-feira);
+- **Commit messages**: o padrão das mensagens de commit, descrito no [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ---
 
@@ -189,11 +206,11 @@ Neste fork, essas contribuições estão na branch `dev`.
 
 Mantenho este fork para melhorar a **qualidade e a testabilidade** do backend, como trabalho de portfólio em testes de software. As mudanças são feitas em etapas, cada uma em seu próprio pull request:
 
-1. Base de testes automatizados (`pytest`, Supabase simulado) e integração contínua com GitHub Actions.
-2. Correção de bugs guiada por testes (TDD): primeiro o teste que falha, depois a correção.
-3. Ajustes de segurança na configuração da API (CORS, autenticação de rotas, validação de upload).
-4. Atualização e auditoria de dependências.
-5. Documentação de como rodar e testar o projeto.
+1. ✅ Base de testes automatizados (`pytest`, Supabase simulado) e integração contínua com GitHub Actions ([#2](https://github.com/IgorBLQ/marepe-backend/pull/2)).
+2. ✅ Correção de bugs guiada por testes (TDD): primeiro o teste que falha, depois a correção ([#3](https://github.com/IgorBLQ/marepe-backend/pull/3)).
+3. ✅ Ajustes de segurança: validação do upload, mensagens de erro, dados pessoais nos logs e CORS ([#4](https://github.com/IgorBLQ/marepe-backend/pull/4)).
+4. ✅ Atualização e auditoria de dependências ([#5](https://github.com/IgorBLQ/marepe-backend/pull/5)).
+5. ✅ Documentação de como rodar e testar o projeto.
 
 As mudanças feitas neste fork a partir desta atualização do README são de minha autoria. Nada é enviado ao repositório original sem combinar antes com o grupo.
 
