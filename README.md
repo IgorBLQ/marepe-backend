@@ -116,40 +116,39 @@ Docs interativa (Swagger): http://127.0.0.1:8000/docs
 
 ---
 
-## 📍 Funcionalidades de Vendedor
+## 📍 Endpoints
 
-### Endpoints Implementados
+A documentação interativa em `/docs` mostra os schemas completos. As rotas marcadas com 🔒 exigem o header `Authorization: Bearer {access_token}`, com o token devolvido pelo login.
 
-#### `PUT /vendedor/status`
-Atualiza o status do vendedor (online/offline)
+### Autenticação (`/auth`)
 
-**Request:**
-```json
-{
-  "status": "online"  // ou "offline"
-}
-```
+| Método | Rota | Descrição |
+|---|---|---|
+| `POST` | `/auth/signup` | Cadastro (`multipart/form-data`). `role` é `CLIENTE`, `AMBULANTE` ou `BARRAQUEIRO`. Ambulante exige `cpf` e `telefone`; barraqueiro exige também `nome_barraca`. Senha com no mínimo 8 caracteres. `foto` opcional: PNG, JPEG ou WebP de até 5 MB |
+| `POST` | `/auth/signup-otp` | Confirma o e-mail com o código recebido |
+| `POST` | `/auth/resend-signup` | Reenvia o código de confirmação |
+| `POST` | `/auth/login` | Login com e-mail e senha; devolve a sessão do Supabase |
+| `POST` | `/auth/check-email` | Informa se já existe usuário com o e-mail |
+| `POST` | `/auth/logout` 🔒 | Encerra a sessão do token (revoga os refresh tokens) |
+| `POST` | `/auth/forgot-password` | Envia o código de recuperação de senha |
+| `POST` | `/auth/verify-recovery-otp` | Troca o código de recuperação por `access_token` e `refresh_token` |
+| `POST` | `/auth/reset-password` | Define a nova senha usando os tokens da etapa anterior |
 
-**Headers:**
-```
-Authorization: Bearer {token}
-```
+### Vendedor (`/vendedor`)
 
-#### `POST /vendedor/location`
-Envia a localização atual do vendedor
+| Método | Rota | Descrição |
+|---|---|---|
+| `PUT` | `/vendedor/status` 🔒 | Atualiza o status do vendedor: `online`, `offline` ou `paused` |
+| `POST` | `/vendedor/location` 🔒 | Salva a localização atual (`latitude`, `longitude`, `accuracy` em metros) e marca o vendedor como `online` |
+| `GET` | `/vendedor/vendedor-location` | Vendedores próximos de `lat`/`lng`, num raio `radius` em metros (padrão 1000) |
 
-**Request:**
-```json
-{
-  "latitude": -8.0476,
-  "longitude": -34.8770,
-  "accuracy": 10.5
-}
-```
+Exemplo de envio de localização:
 
-**Headers:**
-```
-Authorization: Bearer {token}
+```bash
+curl -X POST http://127.0.0.1:8000/vendedor/location \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"latitude": -8.0476, "longitude": -34.8770, "accuracy": 10.5}'
 ```
 
 ### Supabase Realtime
