@@ -120,7 +120,8 @@ async def signup_user(data: dict,supabase_client, foto=None):
             foto_url = supabase_client.storage.from_("perfil").get_public_url(file_path)
 
         except Exception as e:
-            raise UploadError(f"Erro ao enviar imagem: {str(e)}")
+            logger.exception("Profile photo upload failed")
+            raise UploadError("Erro ao enviar imagem") from e
 
     if data["role"] != "CLIENTE":
         try:
@@ -137,7 +138,8 @@ async def signup_user(data: dict,supabase_client, foto=None):
             supabase_client.table("vendedores").insert(vendedor_data).execute()
 
         except Exception as e:
-            raise DatabaseError(f"Erro ao salvar vendedor: {str(e)}")
+            logger.exception("Insert into vendedores failed")
+            raise DatabaseError("Erro ao salvar vendedor") from e
 
     return build_response(data["role"], user_id, data, foto_url)
 
@@ -187,7 +189,10 @@ def send_recovery_email(email: str, supabase_client):
     try:
         return supabase_client.auth.reset_password_for_email(email)
     except Exception as e:
-        raise HTTPException(status_code=400, detail=str(e))
+        logger.exception("Sending recovery e-mail failed")
+        raise HTTPException(
+            status_code=400, detail="Não foi possível enviar o código de recuperação."
+        ) from e
 
 
 
@@ -209,7 +214,8 @@ def resend_signup_email(email: str, supabase_client):
             "email": email
         })
     except Exception as e:
-        raise AuthError("Erro ao reenviar email" + str(e))
+        logger.exception("Resending signup e-mail failed")
+        raise AuthError("Erro ao reenviar email") from e
 
 
 def verify_signup_code(email: str, token: str, supabase_client):
@@ -273,7 +279,8 @@ def update_password(
         }
 
     except Exception as e:
+        logger.exception("Password update failed")
         raise HTTPException(
             status_code=400,
-            detail=f"Erro ao atualizar senha: {str(e)}"
-        )
+            detail="Não foi possível atualizar a senha."
+        ) from e

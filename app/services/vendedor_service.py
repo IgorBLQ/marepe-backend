@@ -1,7 +1,9 @@
 from fastapi import HTTPException
 from datetime import datetime, timezone
 
-from supabase_auth import Any, Dict, List
+from typing import Any, Dict, List
+
+from app.core.logger import logger
 
 
 def now_utc():
@@ -33,7 +35,8 @@ def update_vendedor_status(user_id, status, supabase_client):
     except HTTPException:
         raise
     except Exception as e:
-        raise HTTPException(500, str(e))
+        logger.exception("Status update failed")
+        raise HTTPException(500, "Erro ao atualizar status") from e
 
 
 def save_vendedor_location(user_id, latitude, longitude, accuracy, supabase_client):
@@ -63,8 +66,11 @@ def save_vendedor_location(user_id, latitude, longitude, accuracy, supabase_clie
 
         return response.data[0]
 
+    except HTTPException:
+        raise
     except Exception as e:
-        raise HTTPException(500, str(e))
+        logger.exception("Saving vendor location failed")
+        raise HTTPException(500, "Erro ao salvar localização") from e
     
 
 
