@@ -22,7 +22,7 @@ router = APIRouter(tags=["Auth"])
 )
 async def signup(
     email: str = Form(...),
-    password: str = Form(...),
+    password: str = Form(..., min_length=8),
     nome: str = Form(...),
     role: Literal["CLIENTE", "AMBULANTE", "BARRAQUEIRO"] = Form(...),
 
