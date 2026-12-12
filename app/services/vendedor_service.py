@@ -10,11 +10,12 @@ def now_utc():
 
 def update_vendedor_status(user_id, status, supabase_client):
     try:
+        last_seen_at = now_utc()
         response = (
             supabase_client.table("vendor_presence")
             .update({
                 "status": status,
-                "last_seen_at": now_utc()
+                "last_seen_at": last_seen_at
             })
             .eq("vendor_id", user_id)
             .execute()
@@ -26,9 +27,11 @@ def update_vendedor_status(user_id, status, supabase_client):
         return {
             "vendor_id": user_id,
             "status": status,
-            "last_seen_at": now_utc()
+            "last_seen_at": last_seen_at
         }
 
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(500, str(e))
 

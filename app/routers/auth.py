@@ -22,7 +22,7 @@ router = APIRouter(tags=["Auth"])
 )
 async def signup(
     email: str = Form(...),
-    password: str = Form(...),
+    password: str = Form(..., min_length=8),
     nome: str = Form(...),
     role: Literal["CLIENTE", "AMBULANTE", "BARRAQUEIRO"] = Form(...),
 
@@ -103,10 +103,11 @@ def check_email(data: EmailRequest, supabase_client=Depends(get_supabase_client)
 
 @router.post("/logout", response_model=MessageResponse)
 def logout_endpoint(
+    token: str = Depends(get_token),
     supabase_client=Depends(get_supabase_client)
     ):
     try:
-        auth_service.logout(supabase_client)
+        auth_service.logout(token, supabase_client)
         
         return {"message": "Sessão encerrada com sucesso."}
     except Exception as e:

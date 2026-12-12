@@ -1,4 +1,6 @@
 from fastapi import HTTPException
+from supabase_auth.errors import AuthError as SupabaseAuthError
+
 from app.schemas.auth import AuthError, DatabaseError, UploadError, AmbulanteResponse, ClienteResponse, BarraqueiroResponse
 from app.core.logger import logger
 
@@ -41,16 +43,19 @@ def build_response(role: str, user_id: str, data: dict, foto_url: str | None):
 
 
 async def signup_user(data: dict,supabase_client, foto=None):
-    auth_response = supabase_client.auth.sign_up({
-        "email": data["email"],
-        "password": data["password"],
-        "options": {
-            "data": {
-                "nome": data["nome"],
-                "role": data["role"]
+    try:
+        auth_response = supabase_client.auth.sign_up({
+            "email": data["email"],
+            "password": data["password"],
+            "options": {
+                "data": {
+                    "nome": data["nome"],
+                    "role": data["role"]
+                }
             }
-        }
-    })
+        })
+    except SupabaseAuthError as e:
+        raise AuthError(e.message) from e
 
     user = auth_response.user
 
@@ -154,9 +159,12 @@ def send_recovery_email(email: str, supabase_client):
 
 
 
-def logout(supabase_client):
+def logout(token: str, supabase_client):
+    # The client is created per request and holds no session, so the
+    # user's token has to be passed to Supabase explicitly. This revokes
+    # the refresh tokens; the access token stays valid until it expires.
     try:
-        return supabase_client.auth.sign_out()
+        return supabase_client.auth.admin.sign_out(token)
     except Exception as e:
         raise HTTPException(
             status_code=400, detail=f"Não foi possível sair da conta no momento. Tente novamente. {str(e)}" )

@@ -1,6 +1,7 @@
 from types import SimpleNamespace
 
 import pytest
+from supabase_auth.errors import AuthApiError
 
 from tests.conftest import USER_ID
 
@@ -96,6 +97,13 @@ def test_signup_barraqueiro_requires_all_fields(client, supabase, missing):
     supabase.auth.sign_up.assert_not_called()
 
 
+def test_signup_rejects_password_shorter_than_8_characters(client, supabase):
+    response = client.post("/auth/signup", data={**CLIENTE, "password": "1234567"})
+
+    assert response.status_code == 422
+    supabase.auth.sign_up.assert_not_called()
+
+
 def test_signup_rejects_unknown_role(client, supabase):
     response = client.post("/auth/signup", data={**CLIENTE, "role": "ADMIN"})
 
@@ -110,6 +118,17 @@ def test_signup_fails_when_supabase_returns_no_user(client, supabase):
 
     assert response.status_code == 400
     assert response.json() == {"detail": "Falha ao criar usuário"}
+
+
+def test_signup_with_registered_email_returns_400(client, supabase):
+    supabase.auth.sign_up.side_effect = AuthApiError(
+        "User already registered", 422, "user_already_exists"
+    )
+
+    response = client.post("/auth/signup", data=CLIENTE)
+
+    assert response.status_code == 400
+    assert response.json() == {"detail": "User already registered"}
 
 
 def test_signup_reports_database_error(client, supabase, signup_ok):
@@ -289,7 +308,19 @@ def test_reset_password_failure_returns_400(client, supabase):
 
 
 def test_logout_returns_confirmation(client, supabase):
-    response = client.post("/auth/logout")
+    response = client.post("/auth/logout", headers={"Authorization": "Bearer user-token"})
 
     assert response.status_code == 200
     assert response.json() == {"message": "Sessão encerrada com sucesso."}
+
+
+def test_logout_revokes_the_session_of_the_token(client, supabase):
+    client.post("/auth/logout", headers={"Authorization": "Bearer user-token"})
+
+    supabase.auth.admin.sign_out.assert_called_once_with("user-token")
+
+
+def test_logout_requires_token(client, supabase):
+    response = client.post("/auth/logout")
+
+    assert response.status_code == 401
