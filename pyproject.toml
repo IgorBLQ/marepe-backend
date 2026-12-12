@@ -8,7 +8,8 @@ version = "0.1.0"
 description = "FastAPI + Supabase backend for the MarePE app"
 readme = "README.md"
 requires-python = ">=3.11"
-# Direct dependencies only. The exact versions used in deployment are pinned in requirements.txt.
+# Direct dependencies only. requirements.txt pins every package for deployment and is
+# generated from this list: uv pip compile pyproject.toml --universal --python-version 3.11 -o requirements.txt
 dependencies = [
     "fastapi>=0.135",
     "uvicorn>=0.42",
