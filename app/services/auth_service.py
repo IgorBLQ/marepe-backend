@@ -156,34 +156,18 @@ def login_user(email: str, password: str, supabase_client):
 
 
 def check_email_exists(email: str, supabase_client) -> bool:
-    logger.info(f"[START] email raw={repr(email)} len={len(email)}")
-
     email_clean = email.strip().lower()
 
-    logger.info(f"[NORMALIZED] email_clean={repr(email_clean)}")
-
-    query = (
+    response = (
         supabase_client.table("users")
         .select("id")
         .eq("email", email_clean)
         .limit(1)
+        .execute()
     )
 
-    logger.info(f"[QUERY BUILT] {query}")
+    return bool(response.data)
 
-    response = query.execute()
-
-    logger.info(f"[RAW RESPONSE] {response}")
-
-    data = response.data
-
-    logger.info(f"[DATA] {data}")
-
-    exists = bool(data and len(data) > 0)
-
-    logger.info(f"[EXISTS] {exists}")
-
-    return exists
 
 def send_recovery_email(email: str, supabase_client):
     try:
