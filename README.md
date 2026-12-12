@@ -15,16 +15,19 @@ API backend do projeto **MaréPE**, desenvolvida com **FastAPI** e integrada ao 
 ## 📁 Estrutura do Projeto
 
 ```
-api-backend/
-  app/
-    core/
-    routers/
-    schemas/
-    services/
-    main.py
-  requirements.txt
-  .env
-  .gitignore
+marepe-backend/
+├── app/
+│   ├── core/          # cliente Supabase, autenticação por token, logging
+│   ├── routers/       # rotas FastAPI (/auth, /vendedor)
+│   ├── schemas/       # modelos Pydantic de entrada e saída
+│   ├── services/      # regras de negócio e chamadas ao Supabase
+│   └── main.py        # cria o app, CORS e registra as rotas
+├── tests/             # suíte pytest (Supabase simulado)
+├── scripts/           # commit_msg_lint.py
+├── .github/           # workflows do GitHub Actions e Dependabot
+├── pyproject.toml     # metadados e dependências diretas
+├── requirements.txt   # versões fixadas, geradas pelo uv
+└── .env.example       # modelo das variáveis de ambiente
 ```
 
 ---
@@ -34,7 +37,7 @@ api-backend/
 ## 🔹Clonar o repositório
 
 ```bash
-git clone <URL_DO_REPO>
+git clone https://github.com/IgorBLQ/marepe-backend.git
 cd marepe-backend
 ```
 
@@ -151,11 +154,7 @@ Authorization: Bearer {token}
 
 ### Supabase Realtime
 
-A tabela `vendor_locations` está configurada com Supabase Realtime para publicar atualizações em tempo real.
-
-**Documentação completa:**
-- [SUPABASE_REALTIME_SETUP.md](SUPABASE_REALTIME_SETUP.md) - Guia de configuração do Realtime
-- [TESTING_GUIDE.md](TESTING_GUIDE.md) - Guia completo de testes
+A tabela `vendor_locations` está configurada com Supabase Realtime para publicar atualizações em tempo real. Essa configuração fica no projeto Supabase, não neste repositório.
 
 ### Testes
 
