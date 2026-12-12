@@ -23,6 +23,11 @@ jobs:
         run: |
           status=0
           for sha in $(git rev-list --no-merges "$BASE..$HEAD"); do
+            # Dependabot writes its own messages, with long titles and body lines.
+            if [ "$(git log -1 --format=%an "$sha")" = "dependabot[bot]" ]; then
+              echo "skipped $(git log -1 --format='%h %s' "$sha")"
+              continue
+            fi
             git log -1 --format=%B "$sha" > message.txt
             if python scripts/commit_msg_lint.py message.txt; then
               echo "ok      $(git log -1 --format='%h %s' "$sha")"

@@ -1,0 +1,47 @@
+name: Dependencies
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    # New vulnerabilities are published every day: check main every Monday.
+    - cron: "0 9 * * 1"
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.14"
+
+      - name: Install pip-audit
+        run: pip install pip-audit
+
+      - name: Check pinned packages for known vulnerabilities
+        run: pip-audit -r requirements.txt
+
+  lock:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.14"
+
+      - name: Install uv
+        run: pip install uv
+
+      # Fails when pyproject.toml changed but requirements.txt was not regenerated.
+      - name: Check requirements.txt matches pyproject.toml
+        run: |
+          uv pip compile pyproject.toml --universal --python-version 3.11 -q \
+            -o requirements.txt \
+            --custom-compile-command "uv pip compile pyproject.toml --universal --python-version 3.11 -o requirements.txt"
+          git diff --exit-code requirements.txt

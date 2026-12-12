@@ -6,7 +6,7 @@ API backend do projeto **MaréPE**, desenvolvida com **FastAPI** e integrada ao 
 
 ## 🧠 Tecnologias
 
-- Python 3.x
+- Python 3.11+
 - FastAPI
 - Supabase
 
@@ -65,6 +65,16 @@ source venv/bin/activate
 ```bash
 pip install -r requirements.txt
 ```
+
+As dependências diretas ficam em `pyproject.toml`. O `requirements.txt` fixa a versão de todos os pacotes, inclusive os transitivos, e é gerado a partir dele com o [uv](https://docs.astral.sh/uv/). Depois de mudar uma dependência no `pyproject.toml`, gere o arquivo de novo:
+
+```bash
+uv pip compile pyproject.toml --universal --python-version 3.11 -o requirements.txt
+```
+
+Para atualizar todos os pacotes para as versões mais recentes, acrescente `--upgrade` ao comando.
+
+O CI confere se o `requirements.txt` está em dia com o `pyproject.toml` e roda o [`pip-audit`](https://github.com/pypa/pip-audit) para procurar vulnerabilidades conhecidas, em cada pull request e toda segunda-feira. O Dependabot abre pull requests semanais com atualizações.
 
 ---
 
@@ -156,7 +166,7 @@ pip install -r requirements.txt -e ".[dev]"
 pytest
 ```
 
-O GitHub Actions roda a mesma suíte em cada pull request, nos Python 3.10, 3.12 e 3.14.
+O GitHub Actions roda a mesma suíte em cada pull request, nos Python 3.11 a 3.14.
 
 As mensagens de commit seguem o padrão [Conventional Commits](https://www.conventionalcommits.org/), conferido por `scripts/commit_msg_lint.py`. Para checar cada commit localmente, instale o hook uma vez por clone:
 
