@@ -1,6 +1,7 @@
 from types import SimpleNamespace
 
 import pytest
+from supabase_auth.errors import AuthApiError
 
 from tests.conftest import USER_ID
 
@@ -110,6 +111,17 @@ def test_signup_fails_when_supabase_returns_no_user(client, supabase):
 
     assert response.status_code == 400
     assert response.json() == {"detail": "Falha ao criar usuário"}
+
+
+def test_signup_with_registered_email_returns_400(client, supabase):
+    supabase.auth.sign_up.side_effect = AuthApiError(
+        "User already registered", 422, "user_already_exists"
+    )
+
+    response = client.post("/auth/signup", data=CLIENTE)
+
+    assert response.status_code == 400
+    assert response.json() == {"detail": "User already registered"}
 
 
 def test_signup_reports_database_error(client, supabase, signup_ok):
