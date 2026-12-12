@@ -33,6 +33,16 @@ def test_update_status_rejects_unknown_status(client, supabase, auth_headers):
     supabase.table.assert_not_called()
 
 
+def test_update_status_of_unknown_vendor_returns_404(client, supabase, auth_headers):
+    update = supabase.table.return_value.update
+    update.return_value.eq.return_value.execute.return_value = SimpleNamespace(data=[])
+
+    response = client.put("/vendedor/status", json={"status": "online"}, headers=auth_headers)
+
+    assert response.status_code == 404
+    assert response.json() == {"detail": "Vendedor não encontrado"}
+
+
 # --- POST /vendedor/location ----------------------------------------------------
 
 LOCATION = {"latitude": -8.0476, "longitude": -34.877, "accuracy": 10.5}
