@@ -97,6 +97,13 @@ def test_signup_barraqueiro_requires_all_fields(client, supabase, missing):
     supabase.auth.sign_up.assert_not_called()
 
 
+def test_signup_rejects_password_shorter_than_8_characters(client, supabase):
+    response = client.post("/auth/signup", data={**CLIENTE, "password": "1234567"})
+
+    assert response.status_code == 422
+    supabase.auth.sign_up.assert_not_called()
+
+
 def test_signup_rejects_unknown_role(client, supabase):
     response = client.post("/auth/signup", data={**CLIENTE, "role": "ADMIN"})
 
