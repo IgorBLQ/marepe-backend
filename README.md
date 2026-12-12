@@ -6,7 +6,7 @@ API backend do projeto **MaréPE**, desenvolvida com **FastAPI** e integrada ao 
 
 ## 🧠 Tecnologias
 
-- Python 3.x
+- Python 3.11+
 - FastAPI
 - Supabase
 
@@ -156,7 +156,7 @@ pip install -r requirements.txt -e ".[dev]"
 pytest
 ```
 
-O GitHub Actions roda a mesma suíte em cada pull request, nos Python 3.10, 3.12 e 3.14.
+O GitHub Actions roda a mesma suíte em cada pull request, nos Python 3.11 a 3.14.
 
 As mensagens de commit seguem o padrão [Conventional Commits](https://www.conventionalcommits.org/), conferido por `scripts/commit_msg_lint.py`. Para checar cada commit localmente, instale o hook uma vez por clone:
 
