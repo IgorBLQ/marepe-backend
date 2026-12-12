@@ -2,6 +2,7 @@ from types import SimpleNamespace
 
 import pytest
 
+from app.services import vendedor_service
 from tests.conftest import USER_ID
 
 # --- PUT /vendedor/status -------------------------------------------------------
@@ -24,6 +25,20 @@ def test_update_status_saves_presence(client, supabase, auth_headers, status):
     assert saved["status"] == status
     assert "last_seen_at" in saved
     update.return_value.eq.assert_called_once_with("vendor_id", USER_ID)
+
+
+def test_update_status_returns_the_saved_last_seen_at(client, supabase, auth_headers, monkeypatch):
+    clock = iter(["2026-12-01T12:00:00+00:00", "2026-12-01T12:00:01+00:00"])
+    monkeypatch.setattr(vendedor_service, "now_utc", lambda: next(clock))
+    update = supabase.table.return_value.update
+    update.return_value.eq.return_value.execute.return_value = SimpleNamespace(
+        data=[{"vendor_id": USER_ID}]
+    )
+
+    response = client.put("/vendedor/status", json={"status": "online"}, headers=auth_headers)
+
+    saved = update.call_args.args[0]
+    assert response.json()["last_seen_at"] == saved["last_seen_at"]
 
 
 def test_update_status_rejects_unknown_status(client, supabase, auth_headers):
