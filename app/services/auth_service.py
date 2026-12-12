@@ -159,9 +159,12 @@ def send_recovery_email(email: str, supabase_client):
 
 
 
-def logout(supabase_client):
+def logout(token: str, supabase_client):
+    # The client is created per request and holds no session, so the
+    # user's token has to be passed to Supabase explicitly. This revokes
+    # the refresh tokens; the access token stays valid until it expires.
     try:
-        return supabase_client.auth.sign_out()
+        return supabase_client.auth.admin.sign_out(token)
     except Exception as e:
         raise HTTPException(
             status_code=400, detail=f"Não foi possível sair da conta no momento. Tente novamente. {str(e)}" )
