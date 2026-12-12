@@ -9,6 +9,12 @@ CLIENTE = {"email": "ana@example.com", "password": "senha-segura", "nome": "Ana"
 AMBULANTE = {**CLIENTE, "role": "AMBULANTE", "cpf": "12345678900", "telefone": "81999990000"}
 BARRAQUEIRO = {**AMBULANTE, "role": "BARRAQUEIRO", "nome_barraca": "Barraca da Ana"}
 
+# Smallest byte sequences that start like real image files.
+PNG_BYTES = b"\x89PNG\r\n\x1a\n" + b"rest-of-image"
+JPEG_BYTES = b"\xff\xd8\xff\xe0" + b"rest-of-image"
+WEBP_BYTES = b"RIFF\x00\x00\x00\x00WEBP" + b"rest-of-image"
+MAX_PHOTO_BYTES = 5 * 1024 * 1024
+
 
 @pytest.fixture
 def signup_ok(supabase):
@@ -53,7 +59,7 @@ def test_signup_barraqueiro_uploads_photo_and_saves_barraca(client, supabase, si
     response = client.post(
         "/auth/signup",
         data=BARRAQUEIRO,
-        files={"foto": ("me.png", b"fake-image", "image/png")},
+        files={"foto": ("me.png", PNG_BYTES, "image/png")},
     )
 
     assert response.status_code == 201
@@ -62,11 +68,50 @@ def test_signup_barraqueiro_uploads_photo_and_saves_barraca(client, supabase, si
     supabase.storage.from_.assert_called_with("perfil")
     path, content, options = bucket.upload.call_args.args
     assert path == f"{USER_ID}/profile.png"
-    assert content == b"fake-image"
+    assert content == PNG_BYTES
     assert options["content-type"] == "image/png"
     saved = supabase.table.return_value.insert.call_args.args[0]
     assert saved["nome_barraca"] == "Barraca da Ana"
     assert saved["foto_url"] == "https://cdn.example.com/profile.png"
+
+
+@pytest.mark.parametrize("content, content_type, extension", [
+    (PNG_BYTES, "image/png", "png"),
+    (JPEG_BYTES, "image/jpeg", "jpg"),
+    (WEBP_BYTES, "image/webp", "webp"),
+], ids=["png", "jpeg", "webp"])
+def test_signup_names_photo_after_its_image_type(
+    client, supabase, signup_ok, content, content_type, extension
+):
+    supabase.storage.from_.return_value.get_public_url.return_value = "https://cdn.example.com/p"
+
+    response = client.post(
+        "/auth/signup",
+        data=AMBULANTE,
+        files={"foto": ("../../outro-usuario/foto.exe", content, content_type)},
+    )
+
+    assert response.status_code == 201
+    path = supabase.storage.from_.return_value.upload.call_args.args[0]
+    assert path == f"{USER_ID}/profile.{extension}"
+
+
+@pytest.mark.parametrize("filename, content, content_type", [
+    ("doc.pdf", b"%PDF-1.7", "application/pdf"),
+    ("script.png", b"<script>alert(1)</script>", "image/png"),
+    ("me.png", JPEG_BYTES, "image/png"),
+    ("huge.png", PNG_BYTES + b"0" * MAX_PHOTO_BYTES, "image/png"),
+], ids=["not-an-image", "fake-png", "type-mismatch", "too-large"])
+def test_signup_rejects_invalid_photo_before_creating_user(
+    client, supabase, filename, content, content_type
+):
+    response = client.post(
+        "/auth/signup", data=AMBULANTE, files={"foto": (filename, content, content_type)}
+    )
+
+    assert response.status_code == 400
+    supabase.auth.sign_up.assert_not_called()
+    supabase.storage.from_.return_value.upload.assert_not_called()
 
 
 @pytest.mark.parametrize("extra", [{"cpf": "1"}, {"telefone": "1"}, {"nome_barraca": "x"}])
@@ -144,7 +189,7 @@ def test_signup_reports_upload_error(client, supabase, signup_ok):
     supabase.storage.from_.return_value.upload.side_effect = Exception("bucket missing")
 
     response = client.post(
-        "/auth/signup", data=AMBULANTE, files={"foto": ("me.jpg", b"x", "image/jpeg")}
+        "/auth/signup", data=AMBULANTE, files={"foto": ("me.jpg", JPEG_BYTES, "image/jpeg")}
     )
 
     assert response.status_code == 500

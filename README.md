@@ -70,12 +70,19 @@ pip install -r requirements.txt
 
 ## 🔐 Variáveis de ambiente
 
-Crie um arquivo `.env` na raiz do projeto:
+Copie o modelo e preencha com os dados do seu projeto Supabase:
 
-```env
-SUPABASE_URL=your_url_here
-SUPABASE_KEY=your_key_here
+```bash
+cp .env.example .env
 ```
+
+| Variável | Obrigatória | Descrição |
+|---|---|---|
+| `SUPABASE_URL` | sim | URL do projeto Supabase |
+| `SUPABASE_KEY` | sim | Chave de API do projeto |
+| `CORS_ORIGINS` | não | Origens permitidas pelo CORS, separadas por vírgula. Sem ela, qualquer origem é aceita |
+
+O `.env` está no `.gitignore`. Nunca coloque chaves do Supabase no código nem em scripts versionados: uma chave `service_role` publicada dá acesso total ao banco, ignorando as regras de RLS.
 
 ---
 

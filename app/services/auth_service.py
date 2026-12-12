@@ -1,8 +1,41 @@
 from fastapi import HTTPException
 from supabase_auth.errors import AuthError as SupabaseAuthError
 
-from app.schemas.auth import AuthError, DatabaseError, UploadError, AmbulanteResponse, ClienteResponse, BarraqueiroResponse
+from app.schemas.auth import AuthError, DatabaseError, InvalidPhotoError, UploadError, AmbulanteResponse, ClienteResponse, BarraqueiroResponse
 from app.core.logger import logger
+
+MAX_PHOTO_BYTES = 5 * 1024 * 1024
+
+# Extension saved in storage for each accepted content type.
+PHOTO_EXTENSIONS = {"image/png": "png", "image/jpeg": "jpg", "image/webp": "webp"}
+
+
+def detect_image_type(content: bytes) -> str | None:
+    """Return the content type of a PNG, JPEG or WebP file from its first bytes."""
+    if content.startswith(b"\x89PNG\r\n\x1a\n"):
+        return "image/png"
+    if content.startswith(b"\xff\xd8\xff"):
+        return "image/jpeg"
+    if content[:4] == b"RIFF" and content[8:12] == b"WEBP":
+        return "image/webp"
+    return None
+
+
+async def read_photo(foto) -> tuple[bytes, str]:
+    """Read an uploaded profile photo and return its bytes and content type.
+
+    Only PNG, JPEG and WebP images up to MAX_PHOTO_BYTES are accepted, and
+    the declared content type must match the file's first bytes.
+    """
+    content = bytes(await foto.read(MAX_PHOTO_BYTES + 1))
+    if len(content) > MAX_PHOTO_BYTES:
+        raise InvalidPhotoError("A foto deve ter no máximo 5 MB")
+
+    content_type = detect_image_type(content)
+    if content_type is None or content_type != foto.content_type:
+        raise InvalidPhotoError("A foto deve ser uma imagem PNG, JPEG ou WebP")
+
+    return content, content_type
 
 
 def build_response(role: str, user_id: str, data: dict, foto_url: str | None):
@@ -43,6 +76,8 @@ def build_response(role: str, user_id: str, data: dict, foto_url: str | None):
 
 
 async def signup_user(data: dict,supabase_client, foto=None):
+    photo = await read_photo(foto) if foto else None
+
     try:
         auth_response = supabase_client.auth.sign_up({
             "email": data["email"],
@@ -65,19 +100,16 @@ async def signup_user(data: dict,supabase_client, foto=None):
     user_id = user.id
     foto_url = None
 
-    if foto:
+    if photo:
+        content, content_type = photo
         try:
-            file_ext = foto.filename.split(".")[-1]
-            file_path = f"{user_id}/profile.{file_ext}"
-
-            file_bytes = await foto.read()
-            file_bytes = bytes(file_bytes)
+            file_path = f"{user_id}/profile.{PHOTO_EXTENSIONS[content_type]}"
 
             upload_res = supabase_client.storage.from_("perfil").upload(
                 file_path,
-                file_bytes,
+                content,
                 {
-                    "content-type": foto.content_type,
+                    "content-type": content_type,
                     "upsert": "true"
                 }
             )
@@ -88,7 +120,8 @@ async def signup_user(data: dict,supabase_client, foto=None):
             foto_url = supabase_client.storage.from_("perfil").get_public_url(file_path)
 
         except Exception as e:
-            raise UploadError(f"Erro ao enviar imagem: {str(e)}")
+            logger.exception("Profile photo upload failed")
+            raise UploadError("Erro ao enviar imagem") from e
 
     if data["role"] != "CLIENTE":
         try:
@@ -105,7 +138,8 @@ async def signup_user(data: dict,supabase_client, foto=None):
             supabase_client.table("vendedores").insert(vendedor_data).execute()
 
         except Exception as e:
-            raise DatabaseError(f"Erro ao salvar vendedor: {str(e)}")
+            logger.exception("Insert into vendedores failed")
+            raise DatabaseError("Erro ao salvar vendedor") from e
 
     return build_response(data["role"], user_id, data, foto_url)
 
@@ -122,40 +156,27 @@ def login_user(email: str, password: str, supabase_client):
 
 
 def check_email_exists(email: str, supabase_client) -> bool:
-    logger.info(f"[START] email raw={repr(email)} len={len(email)}")
-
     email_clean = email.strip().lower()
 
-    logger.info(f"[NORMALIZED] email_clean={repr(email_clean)}")
-
-    query = (
+    response = (
         supabase_client.table("users")
         .select("id")
         .eq("email", email_clean)
         .limit(1)
+        .execute()
     )
 
-    logger.info(f"[QUERY BUILT] {query}")
+    return bool(response.data)
 
-    response = query.execute()
-
-    logger.info(f"[RAW RESPONSE] {response}")
-
-    data = response.data
-
-    logger.info(f"[DATA] {data}")
-
-    exists = bool(data and len(data) > 0)
-
-    logger.info(f"[EXISTS] {exists}")
-
-    return exists
 
 def send_recovery_email(email: str, supabase_client):
     try:
         return supabase_client.auth.reset_password_for_email(email)
     except Exception as e:
-        raise HTTPException(status_code=400, detail=str(e))
+        logger.exception("Sending recovery e-mail failed")
+        raise HTTPException(
+            status_code=400, detail="Não foi possível enviar o código de recuperação."
+        ) from e
 
 
 
@@ -177,7 +198,8 @@ def resend_signup_email(email: str, supabase_client):
             "email": email
         })
     except Exception as e:
-        raise AuthError("Erro ao reenviar email" + str(e))
+        logger.exception("Resending signup e-mail failed")
+        raise AuthError("Erro ao reenviar email") from e
 
 
 def verify_signup_code(email: str, token: str, supabase_client):
@@ -241,7 +263,8 @@ def update_password(
         }
 
     except Exception as e:
+        logger.exception("Password update failed")
         raise HTTPException(
             status_code=400,
-            detail=f"Erro ao atualizar senha: {str(e)}"
-        )
+            detail="Não foi possível atualizar a senha."
+        ) from e

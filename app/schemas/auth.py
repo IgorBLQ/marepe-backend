@@ -81,3 +81,7 @@ class UploadError(Exception):
 
 class DatabaseError(Exception):
     pass
+
+
+class InvalidPhotoError(Exception):
+    pass

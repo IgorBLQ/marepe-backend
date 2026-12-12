@@ -4,7 +4,7 @@ from app.core.security import get_token
 from typing import Optional,Union,Literal
 
 from app.schemas.auth import (
-    AuthError, AuthRequest, DatabaseError, EmailRequest, ForgotPasswordRequest, MessageResponse, ResetPasswordRequest, UploadError, ClienteResponse,AmbulanteResponse,BarraqueiroResponse, VerifyEmailRequest, VerifyRecoveryOtpRequest
+    AuthError, AuthRequest, DatabaseError, EmailRequest, InvalidPhotoError, ForgotPasswordRequest, MessageResponse, ResetPasswordRequest, UploadError, ClienteResponse,AmbulanteResponse,BarraqueiroResponse, VerifyEmailRequest, VerifyRecoveryOtpRequest
 )
 
 from app.services import auth_service
@@ -59,7 +59,7 @@ async def signup(
     try:
         return await auth_service.signup_user(data,supabase_client,foto)
 
-    except AuthError as e:
+    except (AuthError, InvalidPhotoError) as e:
         raise HTTPException(status_code=400, detail=str(e))
 
     except UploadError as e:
@@ -120,8 +120,8 @@ def forgot_password(data: ForgotPasswordRequest, supabase_client=Depends(get_sup
     try:
         auth_service.send_recovery_email(data.email, supabase_client)
         return {"message": "Código de recuperação enviado para o seu e-mail."}
-    except Exception as e:
-        raise HTTPException(status_code=400, detail=str(e))
+    except HTTPException:
+        raise
 
 
 @router.post("/verify-recovery-otp")
@@ -140,9 +140,8 @@ def reset_password(data: ResetPasswordRequest, supabase_client=Depends(get_supab
     try:
         auth_service.update_password(data.access_token, data.refresh_token, data.new_password, supabase_client)
         return {"message": "Senha atualizada com sucesso."}
-    except Exception as e:
-        raise HTTPException(status_code=400, detail=str(e)
-                            )
+    except HTTPException:
+        raise
 
 
 @router.post("/resend-signup")
