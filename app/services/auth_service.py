@@ -1,4 +1,6 @@
 from fastapi import HTTPException
+from supabase_auth.errors import AuthError as SupabaseAuthError
+
 from app.schemas.auth import AuthError, DatabaseError, UploadError, AmbulanteResponse, ClienteResponse, BarraqueiroResponse
 from app.core.logger import logger
 
@@ -41,16 +43,19 @@ def build_response(role: str, user_id: str, data: dict, foto_url: str | None):
 
 
 async def signup_user(data: dict,supabase_client, foto=None):
-    auth_response = supabase_client.auth.sign_up({
-        "email": data["email"],
-        "password": data["password"],
-        "options": {
-            "data": {
-                "nome": data["nome"],
-                "role": data["role"]
+    try:
+        auth_response = supabase_client.auth.sign_up({
+            "email": data["email"],
+            "password": data["password"],
+            "options": {
+                "data": {
+                    "nome": data["nome"],
+                    "role": data["role"]
+                }
             }
-        }
-    })
+        })
+    except SupabaseAuthError as e:
+        raise AuthError(e.message) from e
 
     user = auth_response.user
 
